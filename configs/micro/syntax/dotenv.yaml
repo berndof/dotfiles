@@ -1,0 +1,19 @@
+filetype: dotenv
+
+detect:
+    filename: "(^|/)\\.env(\\..+)?$|\\.env$"
+
+rules:
+    - identifier: "^[[:space:]]*(export[[:space:]]+)?[A-Za-z_][A-Za-z0-9_.]*[[:space:]]*="
+    - statement: "^[[:space:]]*export\\b"
+    - constant.bool.true: "=[[:space:]]*(true|TRUE|yes|YES|on|ON)[[:space:]]*$"
+    - constant.bool.false: "=[[:space:]]*(false|FALSE|no|NO|off|OFF)[[:space:]]*$"
+    - constant.number: "=[[:space:]]*-?[0-9]+(\\.[0-9]+)?[[:space:]]*$"
+    - symbol.operator: "="
+    - constant.string: "\"(\\\\.|[^\"])*\"|'[^']*'"
+    - special: "\\$\\{[A-Za-z_][A-Za-z0-9_]*\\}|\\$[A-Za-z_][A-Za-z0-9_]*"
+    - comment:
+        start: "^[[:space:]]*#"
+        end: "$"
+        rules:
+            - todo: "(TODO|XXX|FIXME|NOTE):?"

@@ -1,0 +1,55 @@
+# Transparent truecolor theme aligned with Konsole Amethyst (#16162E, Opacity 0.86)
+# Compatible with micro 2.0.11+ (requires COLORTERM=truecolor + MICRO_TRUECOLOR=1 over SSH)
+
+color-link default "#ECEFF4"
+color-link comment "italic #8387B4"
+
+color-link identifier "#82AAFF"
+color-link identifier.class "#FFCB6B"
+color-link identifier.var "#C3D1F7"
+color-link identifier.macro "#C792EA"
+
+color-link constant "#F78C6C"
+color-link constant.number "#F78C6C"
+color-link constant.bool "#FF9CAC"
+color-link constant.bool.true "#7FD88F"
+color-link constant.bool.false "#FF6E7A"
+color-link constant.string "#A6E3A1"
+color-link constant.string.char "#B5E8B0"
+color-link constant.specialChar "#89DDFF"
+
+color-link statement "#C792EA"
+color-link symbol "#89DDFF"
+color-link symbol.operator "#89DDFF"
+color-link symbol.brackets "#B8C0E0"
+color-link symbol.tag "#F07178"
+color-link preproc "#C792EA"
+color-link type "#FFCB6B"
+color-link type.keyword "#C792EA"
+color-link type.extended "default"
+color-link special "#89DDFF"
+
+color-link underlined "underline #89DDFF"
+color-link error "bold #FF5370"
+color-link todo "bold #16162E,#FFCB6B"
+color-link hlsearch "#16162E,#FFCB6B"
+
+color-link statusline "#E0E4FC,#26264E"
+color-link tabbar "#B4B9E0,#1E1E3F"
+color-link indent-char "#3A3A66"
+color-link line-number "#6E7299"
+color-link current-line-number "bold #C792EA,#232346"
+color-link cursor-line "#232346"
+color-link color-column "#232346"
+color-link divider "#3A3A66"
+color-link scrollbar "#6E7299"
+
+color-link diff-added "#A6E3A1"
+color-link diff-modified "#FFCB6B"
+color-link diff-deleted "#FF5370"
+color-link gutter-error "bold #FF5370"
+color-link gutter-warning "bold #FFCB6B"
+
+color-link match-brace "#16162E,#C792EA"
+color-link tab-error ",#FF5370"
+color-link trailingws ",#FF5370"

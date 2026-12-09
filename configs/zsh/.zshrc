@@ -18,6 +18,8 @@ export PNPM_HOME="$HOME/.local/share/pnpm"
 export NVM_DIR="$HOME/.nvm"
 export EDITOR="micro"
 export VISUAL="micro"
+export COLORTERM="${COLORTERM:-truecolor}"
+export MICRO_TRUECOLOR=1
 
 typeset -U path fpath
 

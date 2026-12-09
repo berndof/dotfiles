@@ -2,17 +2,17 @@
 AntiAliasFonts=true
 BoldIntense=true
 BorderWhenActive=false
-ColorScheme=Solarized
+ColorScheme=Amethyst
 EmojiFont=Noto Color Emoji,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
 Font=JetBrainsMono Nerd Font,13,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
-IgnoreWcWidth=true
+IgnoreWcWidth=false
 LineSpacing=0
 UseFontBrailleChararacters=true
 UseFontLineChararacters=true
-WordMode=true
-WordModeAscii=true
-WordModeAttr=true
-WordModeBrahmic=true
+WordMode=false
+WordModeAscii=false
+WordModeAttr=false
+WordModeBrahmic=false
 
 [Cursor Options]
 CursorShape=0
