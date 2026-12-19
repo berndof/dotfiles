@@ -18,11 +18,17 @@ SOURCE_PATH="$(cd -P "$(dirname "$SOURCE")" >/dev/null 2>&1 && pwd)/$(basename "
 MANIFEST="$REPO_ROOT/configs/manifest.tsv"
 PROFILES_FILE="$REPO_ROOT/configs/profiles.tsv"
 BACKUP_ROOT="${XDG_DATA_HOME:-$HOME/.local/share}/dotfiles-backups"
-DOTS_CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/dots"
-DOTS_CONFIG_FILE="$DOTS_CONFIG_DIR/config"
+DOTS_CONFIG_FILE="${DOTS_CONFIG_FILE:-${XDG_CONFIG_HOME:-$HOME/.config}/dots/config}"
+DOTS_CONFIG_DIR="$(dirname "$DOTS_CONFIG_FILE")"
 DOTS_CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/dots"
 UPDATE_CACHE_FILE="$DOTS_CACHE_DIR/update-check.env"
 CLI_PROFILE_OVERRIDE="${DOTS_PROFILE:-}"
+DRIFT_TOOL="$REPO_ROOT/tools/dots_drift.py"
+DRIFT_CLI_POLICY=""
+DRIFT_CLI_NO_SYNC=0
+DRIFT_CLI_DRY_RUN=0
+DRIFT_CLI_ALLOW_DIRTY=0
+DRIFT_CLI_QUIET=0
 
 # Colors
 if [[ -t 1 && -z "${NO_COLOR:-}" ]]; then
@@ -52,17 +58,21 @@ ${C_BOLD}USAGE:${C_RESET}
   dots [--profile <name>] <command> [options]
 
 ${C_BOLD}COMMANDS:${C_RESET}
-  ${C_CYAN}status${C_RESET}       [component|all]                  Compare live system (~/) vs repository configs (default: profile)
+  ${C_CYAN}status${C_RESET}       [component|all] [--json]           Compare live system (~/) vs repository configs (default: profile)
   ${C_CYAN}diff${C_RESET}         [component|all]                  Show unified diff between repo and live files (default: profile)
   ${C_CYAN}collect${C_RESET}      [component|all] [-c "msg"] [-p]  Capture live configs from ~/ into repository
   ${C_CYAN}apply${C_RESET}        [component|all] [--dry-run]      Apply repository configs to ~/ (with auto-backup)
   ${C_CYAN}profile${C_RESET}      [select|list|get|set <name>|auto] Inspect or switch machine profile (~/.config/dots/config)
   ${C_CYAN}check-update${C_RESET} [--cached|--enable|--disable]     Check upstream repository updates & manage auto-check
   ${C_CYAN}theme${C_RESET}        [list|konsole|prompt]            Inspect or switch Konsole colorscheme / Zsh prompt
-  ${C_CYAN}doctor${C_RESET}                                        Verify CLI tools, fonts, Zinit plugins & hygiene
+  ${C_CYAN}doctor${C_RESET}       [--json]                         Verify CLI tools, fonts, Zinit plugins & drift contract
+  ${C_CYAN}drift${C_RESET}        <status|doctor|sync|stamp>       Inspect or sync Sync/Drift Contract v1 state
   ${C_CYAN}bench${C_RESET}        [runs]                           Benchmark interactive Zsh startup latency (ms)
   ${C_CYAN}backup${C_RESET}       [list|restore <id>]              List or restore automatic pre-apply backups
   ${C_CYAN}update${C_RESET}       [--check] [--dry-run]            Pull latest from origin and apply profile configs (remote-safe)
+
+${C_BOLD}DRIFT FLAGS:${C_RESET}
+  --no-sync, --drift-policy <auto|warn|block|off>, --dry-run, --allow-dirty, --json, DOTS_QUIET_DRIFT=1
 
 ${C_BOLD}PROFILES:${C_RESET}
   desktop, wsl, server, minimal (persisted in ~/.config/dots/config; override with --profile or DOTS_PROFILE)
@@ -405,13 +415,80 @@ get_active_prompt_engine() {
   fi
 }
 
+run_dots_drift_guard() {
+  if (( DRIFT_CLI_NO_SYNC == 1 )); then
+    return 0
+  fi
+  case "${DOTS_NO_SYNC:-0}" in
+    1|true|TRUE|yes|YES|on|ON) return 0 ;;
+  esac
+  if ! command -v python3 >/dev/null 2>&1 || [[ ! -f "$DRIFT_TOOL" ]]; then
+    return 0
+  fi
+  local args=()
+  [[ -n "$CLI_PROFILE_OVERRIDE" ]] && args+=(--profile "$CLI_PROFILE_OVERRIDE")
+  [[ -n "$DRIFT_CLI_POLICY" ]] && args+=(--policy "$DRIFT_CLI_POLICY")
+  (( DRIFT_CLI_DRY_RUN == 1 )) && args+=(--dry-run)
+  (( DRIFT_CLI_ALLOW_DIRTY == 1 )) && args+=(--allow-dirty)
+  (( DRIFT_CLI_QUIET == 1 )) && args+=(--quiet-drift)
+  local rc=0
+  python3 "$DRIFT_TOOL" guard "${args[@]}" || rc=$?
+  if (( rc == 2 )); then
+    exit 2
+  fi
+  return 0
+}
+
+stamp_dots_drift() {
+  if ! command -v python3 >/dev/null 2>&1 || [[ ! -f "$DRIFT_TOOL" ]]; then
+    return 0
+  fi
+  local active_prof
+  active_prof="$(get_active_profile)"
+  python3 "$DRIFT_TOOL" stamp --profile "$active_prof" >/dev/null || true
+}
+
 # -----------------------------------------------------------------------------
 # Command: status
 # -----------------------------------------------------------------------------
 cmd_status() {
   local filter="profile"
+  local want_json=0
+  local fail_on_drift=0
   while [[ $# -gt 0 ]]; do
     case "$1" in
+      --json)
+        want_json=1
+        shift
+        ;;
+      --fail-on-drift)
+        fail_on_drift=1
+        shift
+        ;;
+      --no-sync)
+        DRIFT_CLI_NO_SYNC=1
+        shift
+        ;;
+      --policy|--drift-policy)
+        DRIFT_CLI_POLICY="${2:-}"
+        shift 2
+        ;;
+      --policy=*|--drift-policy=*)
+        DRIFT_CLI_POLICY="${1#*=}"
+        shift
+        ;;
+      --dry-run|-n)
+        DRIFT_CLI_DRY_RUN=1
+        shift
+        ;;
+      --allow-dirty)
+        DRIFT_CLI_ALLOW_DIRTY=1
+        shift
+        ;;
+      --quiet-drift)
+        DRIFT_CLI_QUIET=1
+        shift
+        ;;
       --profile)
         CLI_PROFILE_OVERRIDE="${2:-}"
         validate_cli_profile_override
@@ -428,6 +505,21 @@ cmd_status() {
         ;;
     esac
   done
+
+  if (( want_json == 1 )); then
+    local args=(status --json)
+    [[ -n "$CLI_PROFILE_OVERRIDE" ]] && args+=(--profile "$CLI_PROFILE_OVERRIDE")
+    [[ -n "$DRIFT_CLI_POLICY" ]] && args+=(--policy "$DRIFT_CLI_POLICY")
+    (( DRIFT_CLI_NO_SYNC == 1 )) && args+=(--no-sync)
+    (( DRIFT_CLI_DRY_RUN == 1 )) && args+=(--dry-run)
+    (( DRIFT_CLI_ALLOW_DIRTY == 1 )) && args+=(--allow-dirty)
+    (( DRIFT_CLI_QUIET == 1 )) && args+=(--quiet-drift)
+    (( fail_on_drift == 1 )) && args+=(--fail-on-drift)
+    python3 "$DRIFT_TOOL" "${args[@]}"
+    return $?
+  fi
+
+  run_dots_drift_guard
 
   local in_sync=0 drifted=0 missing=0
   local active_profile profile_source
@@ -556,6 +648,12 @@ cmd_diff() {
   local filter="profile"
   while [[ $# -gt 0 ]]; do
     case "$1" in
+      --no-sync) DRIFT_CLI_NO_SYNC=1; shift ;;
+      --policy|--drift-policy) DRIFT_CLI_POLICY="${2:-}"; shift 2 ;;
+      --policy=*|--drift-policy=*) DRIFT_CLI_POLICY="${1#*=}"; shift ;;
+      --dry-run|-n) DRIFT_CLI_DRY_RUN=1; shift ;;
+      --allow-dirty) DRIFT_CLI_ALLOW_DIRTY=1; shift ;;
+      --quiet-drift) DRIFT_CLI_QUIET=1; shift ;;
       --profile)
         CLI_PROFILE_OVERRIDE="${2:-}"
         validate_cli_profile_override
@@ -572,6 +670,8 @@ cmd_diff() {
         ;;
     esac
   done
+
+  run_dots_drift_guard
 
   local found_diff=0
 
@@ -728,12 +828,17 @@ cmd_collect() {
 cmd_apply() {
   local filter="profile"
   local no_backup=0
-  local dry_run=0
+  local dry_run="$DRIFT_CLI_DRY_RUN"
 
   while [[ $# -gt 0 ]]; do
     case "$1" in
       --no-backup) no_backup=1; shift ;;
       --dry-run|-n) dry_run=1; shift ;;
+      --no-sync) DRIFT_CLI_NO_SYNC=1; shift ;;
+      --policy|--drift-policy) DRIFT_CLI_POLICY="${2:-}"; shift 2 ;;
+      --policy=*|--drift-policy=*) DRIFT_CLI_POLICY="${1#*=}"; shift ;;
+      --allow-dirty) DRIFT_CLI_ALLOW_DIRTY=1; shift ;;
+      --quiet-drift) DRIFT_CLI_QUIET=1; shift ;;
       --profile)
         CLI_PROFILE_OVERRIDE="${2:-}"
         validate_cli_profile_override
@@ -766,6 +871,11 @@ cmd_apply() {
       continue
     fi
 
+    if [[ -L "$target_file" ]]; then
+      log_err "Refusing to overwrite symlink target: ~/$target_rel"
+      exit 1
+    fi
+
     if [[ -f "$target_file" ]] && cmp -s "$repo_file" "$target_file"; then
       continue
     fi
@@ -796,6 +906,10 @@ cmd_apply() {
       local base
       base="$(basename "$cs_file")"
       local target_cs="$cs_live_dir/$base"
+      if [[ -L "$target_cs" ]]; then
+        log_err "Refusing to overwrite symlink target: ~/.local/share/konsole/$base"
+        exit 1
+      fi
       if [[ -f "$target_cs" ]] && cmp -s "$cs_file" "$target_cs"; then
         continue
       fi
@@ -823,6 +937,10 @@ cmd_apply() {
     log_ok "Live environment is already in sync with repository ($(format_filter_label "$filter"))."
   else
     log_ok "Applied $applied configuration file(s) ($(format_filter_label "$filter"))."
+  fi
+
+  if (( dry_run == 0 )); then
+    stamp_dots_drift
   fi
 }
 
@@ -1332,8 +1450,37 @@ cmd_theme() {
 # Command: doctor
 # -----------------------------------------------------------------------------
 cmd_doctor() {
+  local want_json=0
   while [[ $# -gt 0 ]]; do
     case "$1" in
+      --json)
+        want_json=1
+        shift
+        ;;
+      --no-sync)
+        DRIFT_CLI_NO_SYNC=1
+        shift
+        ;;
+      --policy|--drift-policy)
+        DRIFT_CLI_POLICY="${2:-}"
+        shift 2
+        ;;
+      --policy=*|--drift-policy=*)
+        DRIFT_CLI_POLICY="${1#*=}"
+        shift
+        ;;
+      --dry-run|-n)
+        DRIFT_CLI_DRY_RUN=1
+        shift
+        ;;
+      --allow-dirty)
+        DRIFT_CLI_ALLOW_DIRTY=1
+        shift
+        ;;
+      --quiet-drift)
+        DRIFT_CLI_QUIET=1
+        shift
+        ;;
       --profile)
         CLI_PROFILE_OVERRIDE="${2:-}"
         validate_cli_profile_override
@@ -1350,6 +1497,20 @@ cmd_doctor() {
         ;;
     esac
   done
+
+  if (( want_json == 1 )); then
+    local args=(doctor --json)
+    [[ -n "$CLI_PROFILE_OVERRIDE" ]] && args+=(--profile "$CLI_PROFILE_OVERRIDE")
+    [[ -n "$DRIFT_CLI_POLICY" ]] && args+=(--policy "$DRIFT_CLI_POLICY")
+    (( DRIFT_CLI_NO_SYNC == 1 )) && args+=(--no-sync)
+    (( DRIFT_CLI_DRY_RUN == 1 )) && args+=(--dry-run)
+    (( DRIFT_CLI_ALLOW_DIRTY == 1 )) && args+=(--allow-dirty)
+    (( DRIFT_CLI_QUIET == 1 )) && args+=(--quiet-drift)
+    python3 "$DRIFT_TOOL" "${args[@]}"
+    return $?
+  fi
+
+  run_dots_drift_guard
 
   # O installer coloca binarios em ~/.local/bin (starship, uv, rg, fd...) e em
   # ~/.atuin/bin, mas um bash de login pode nao ter esses diretorios no PATH
@@ -1529,12 +1690,17 @@ cmd_bench() {
 # -----------------------------------------------------------------------------
 cmd_update() {
   local check_only=0
-  local dry_run=0
+  local dry_run="$DRIFT_CLI_DRY_RUN"
 
   while [[ $# -gt 0 ]]; do
     case "$1" in
       --check|-c) check_only=1; shift ;;
       --dry-run|-n) dry_run=1; shift ;;
+      --no-sync) DRIFT_CLI_NO_SYNC=1; shift ;;
+      --policy|--drift-policy) DRIFT_CLI_POLICY="${2:-}"; shift 2 ;;
+      --policy=*|--drift-policy=*) DRIFT_CLI_POLICY="${1#*=}"; shift ;;
+      --allow-dirty) DRIFT_CLI_ALLOW_DIRTY=1; shift ;;
+      --quiet-drift) DRIFT_CLI_QUIET=1; shift ;;
       --profile)
         CLI_PROFILE_OVERRIDE="${2:-}"
         validate_cli_profile_override
@@ -1640,6 +1806,23 @@ cmd_backup() {
   esac
 }
 
+cmd_drift() {
+  local args=()
+  local sub="${1:-status}"
+  if [[ $# -gt 0 ]]; then
+    shift
+  fi
+  args+=("$sub")
+  [[ -n "$CLI_PROFILE_OVERRIDE" ]] && args+=(--profile "$CLI_PROFILE_OVERRIDE")
+  [[ -n "$DRIFT_CLI_POLICY" ]] && args+=(--policy "$DRIFT_CLI_POLICY")
+  (( DRIFT_CLI_NO_SYNC == 1 )) && args+=(--no-sync)
+  (( DRIFT_CLI_DRY_RUN == 1 )) && args+=(--dry-run)
+  (( DRIFT_CLI_ALLOW_DIRTY == 1 )) && args+=(--allow-dirty)
+  (( DRIFT_CLI_QUIET == 1 )) && args+=(--quiet-drift)
+  args+=("$@")
+  python3 "$DRIFT_TOOL" "${args[@]}"
+}
+
 # -----------------------------------------------------------------------------
 # Main Dispatcher
 # -----------------------------------------------------------------------------
@@ -1652,6 +1835,30 @@ main() {
         ;;
       --profile=*)
         CLI_PROFILE_OVERRIDE="${1#*=}"
+        shift
+        ;;
+      --no-sync)
+        DRIFT_CLI_NO_SYNC=1
+        shift
+        ;;
+      --policy|--drift-policy)
+        DRIFT_CLI_POLICY="${2:-}"
+        shift 2
+        ;;
+      --policy=*|--drift-policy=*)
+        DRIFT_CLI_POLICY="${1#*=}"
+        shift
+        ;;
+      --dry-run|-n)
+        DRIFT_CLI_DRY_RUN=1
+        shift
+        ;;
+      --allow-dirty)
+        DRIFT_CLI_ALLOW_DIRTY=1
+        shift
+        ;;
+      --quiet-drift)
+        DRIFT_CLI_QUIET=1
         shift
         ;;
       *)
@@ -1674,7 +1881,8 @@ main() {
     check-update|check-updates) cmd_check_update "$@" ;;
     theme|th)                  cmd_theme "$@" ;;
     doctor|check)              cmd_doctor "$@" ;;
-    bench|benchmark)           cmd_bench "$@" ;;
+    drift)                     cmd_drift "$@" ;;
+    bench|benchmark)           run_dots_drift_guard; cmd_bench "$@" ;;
     backup|bk)                 cmd_backup "$@" ;;
     update|up)                 cmd_update "$@" ;;
     -h|--help|help)            usage ;;

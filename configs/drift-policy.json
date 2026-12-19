@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "tool": "dots",
+  "policy": "warn",
+  "cooldown_seconds": 3600,
+  "layers": {
+    "configs": {
+      "source": "configs",
+      "manifest": "configs/manifest.tsv",
+      "profiles": "configs/profiles.tsv",
+      "target": "~"
+    }
+  }
+}
