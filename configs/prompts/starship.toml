@@ -1,177 +1,222 @@
 "$schema" = 'https://starship.rs/config-schema.json'
 
 add_newline = true
+command_timeout = 800
+palette = "aerogris"
 
+# AeroGris v2.0.0 — Sharp 90° Powerline prompt aligned with Commonality + Oxygen palette
 format = """
-$directory$git_branch$git_status$fill$os$username$hostname
-$character
-"""
+[▌](fg:accent_hi bg:bg3)$os$username$hostname[](fg:bg3 bg:accent)$directory[](fg:accent)([─](fg:frame)[▌](fg:green bg:bg1)$git_branch$git_status$jobs[](fg:bg1))$fill([](fg:bg1)$php$nodejs$python$rust$docker_context${custom.tasks}[▐](fg:amber bg:bg1)[─](fg:frame))[](fg:bg2)$memory_usage$battery$cmd_duration$status$time[▐](fg:accent_hi bg:bg2)
+$character"""
 
-right_format = """
-$python\
-$nodejs\
-$rust\
-$package\
-$cmd_duration\
-$time
-"""
+right_format = ""
 
-palette = "solarized"
-
-# ========================================
-# PALETTES (solarized & tactical)
-# ========================================
+[palettes.aerogris]
+fg        = "#ffffff"
+fg_dim    = "#dce5f2"
+frame     = "#5c6f8a"
+accent    = "#2663ab"
+accent_hi = "#58b8ff"
+blue      = "#58a6ff"
+blue_hi   = "#8cc4ff"
+cyan      = "#4ce0f5"
+green     = "#5ee085"
+amber     = "#ffd166"
+red       = "#ff6b78"
+violet    = "#c792ff"
+bg0       = "#222832"
+bg1       = "#2e394b"
+bg2       = "#3a485e"
+bg3       = "#43536b"
 
 [palettes.solarized]
 fg        = "#93a1a1"
+fg_dim    = "#839496"
+frame     = "#586e75"
+accent    = "#268bd2"
+accent_hi = "#2aa198"
 blue      = "#268bd2"
+blue_hi   = "#2aa198"
 cyan      = "#2aa198"
 green     = "#859900"
 amber     = "#b58900"
 red       = "#dc322f"
-gray      = "#586e75"
-soft      = "#839496"
-
-bg1       = "#002b36"
+violet    = "#6c71c4"
+bg0       = "#002b36"
+bg1       = "#073642"
 bg2       = "#073642"
 bg3       = "#0d4352"
 
 [palettes.tactical]
 fg        = "#d6deeb"
+fg_dim    = "#a6accd"
+frame     = "#637777"
+accent    = "#3b5b8c"
+accent_hi = "#82aaff"
 blue      = "#82aaff"
+blue_hi   = "#89ddff"
 cyan      = "#89ddff"
 green     = "#c3e88d"
 amber     = "#f2c38f"
 red       = "#f07178"
-gray      = "#637777"
-soft      = "#a6accd"
-
-bg1       = "#1f2430"
+violet    = "#c792ea"
+bg0       = "#1f2430"
+bg1       = "#252b3b"
 bg2       = "#252b3b"
 bg3       = "#2e3445"
 
-# ========================================
-# FILL
-# ========================================
-
 [fill]
-symbol = " "
-
-# ========================================
-# DIRECTORY
-# ========================================
-
-[directory]
-style = "fg:blue bold"
-format = "[](fg:bg2)[ $path](fg:blue bg:bg2)[](fg:bg2) "
-truncation_length = 2
-truncate_to_repo = true
-home_symbol = "~"
-
-# ========================================
-# GIT
-# ========================================
-
-[git_branch]
-symbol = ""
-style = "fg:green"
-format = "[](fg:bg3)[ $symbol $branch ](fg:green bg:bg3)"
-
-[git_status]
-style = "fg:amber"
-format = "[$all_status$ahead_behind ]($style bg:bg3)[](fg:bg3)"
-
-modified = "● "
-staged = "✚ "
-untracked = "◌ "
-deleted = "✕ "
-
-ahead = "⇡${count} "
-behind = "⇣${count} "
-
-# ========================================
-# SYSTEM INFO
-# ========================================
+symbol = "─"
+style = "fg:frame"
 
 [os]
 disabled = false
-style = "fg:cyan bg:bg2"
-format = "[](fg:bg2)[ $symbol ]($style)"
+style = "fg:fg bg:bg3 bold"
+format = "[ $symbol ]($style)"
 
 [os.symbols]
 Arch = ""
 Ubuntu = ""
 Fedora = ""
 Debian = ""
-Windows = "�"
-Macos = "�"
+Linux = ""
+Windows = ""
+Macos = ""
 
 [username]
 show_always = true
-style_user = "fg:fg bg:bg2"
-style_root = "fg:red bg:bg2 bold"
-format = "[ $user ]($style)"
+style_user = "fg:cyan bg:bg3 bold"
+style_root = "fg:red bg:bg3 bold"
+format = "[$user]($style)"
 
 [hostname]
 ssh_only = false
-style = "fg:amber bg:bg2"
-format = "[@ $hostname ]($style)[](fg:bg2)"
+ssh_symbol = "󰣀 "
+style = "fg:fg_dim bg:bg3"
+format = "[@$ssh_symbol$hostname ]($style)"
 
-# ========================================
-# PROMPT
-# ========================================
+[directory]
+style = "fg:fg bg:accent bold"
+read_only = " 󰌾"
+read_only_style = "fg:red bg:accent"
+format = "[  $path]($style)[$read_only]($read_only_style)[ ](bg:accent)"
+truncation_length = 3
+truncate_to_repo = true
+truncation_symbol = "…/"
+home_symbol = "~"
 
-[character]
-success_symbol = "[▶](fg:green bold)"
-error_symbol = "[▶](fg:red bold)"
-vimcmd_symbol = "[❮](fg:amber bold)"
+[git_branch]
+symbol = ""
+style = "fg:green bg:bg1 bold"
+format = "[ $symbol $branch ]($style)"
 
-# ========================================
-# LANGUAGES
-# ========================================
+[git_status]
+style = "fg:amber bg:bg1"
+format = "([$all_status$ahead_behind]($style))"
+conflicted = "═ "
+ahead = "⇡${count} "
+behind = "⇣${count} "
+diverged = "⇕⇡${ahead_count}⇣${behind_count} "
+untracked = "◌${count} "
+stashed = "≡${count} "
+modified = "●${count} "
+staged = "✚${count} "
+renamed = "»${count} "
+deleted = "✕${count} "
 
-[python]
-symbol = ""
-style = "fg:bg1 bg:green"
-format = "[](fg:green)[ $symbol $version ]($style)[](fg:green) "
-version_format = "${major}.${minor}"
+[php]
+symbol = ""
+style = "fg:violet bg:bg1"
+format = "[ $symbol $version ]($style)"
 
 [nodejs]
 symbol = ""
-style = "fg:bg1 bg:blue"
-format = "[](fg:blue)[ $symbol $version ]($style)[](fg:blue) "
-version_format = "${raw}"
+style = "fg:green bg:bg1"
+format = "[ $symbol $version ]($style)"
+version_format = "${major}.${minor}"
+
+[python]
+symbol = ""
+style = "fg:cyan bg:bg1"
+format = "[ $symbol $version( ($virtualenv)) ]($style)"
+version_format = "${major}.${minor}"
 
 [rust]
 symbol = ""
-style = "fg:bg1 bg:amber"
-format = "[](fg:amber)[ $symbol $version ]($style)[](fg:amber) "
+style = "fg:amber bg:bg1"
+format = "[ $symbol $version ]($style)"
 version_format = "${major}.${minor}"
 
-# ========================================
-# PACKAGE
-# ========================================
-
-[package]
-symbol = ""
-style = "fg:fg bg:bg3"
-format = "[](fg:bg3)[ $symbol $version ]($style)[](fg:bg3) "
-
-# ========================================
-# CMD DURATION
-# ========================================
+[docker_context]
+symbol = ""
+style = "fg:blue_hi bg:bg1"
+format = "[ $symbol $context ]($style)"
+only_with_files = true
 
 [cmd_duration]
 min_time = 1000
-style = "fg:fg bg:bg2"
-format = "[](fg:bg2)[  $duration ]($style)[](fg:bg2) "
+show_milliseconds = false
+style = "fg:amber bg:bg2"
+format = "[  $duration ]($style)"
 
-# ========================================
-# TIME
-# ========================================
+[status]
+disabled = false
+symbol = "✕"
+style = "fg:red bg:bg2 bold"
+format = "[ $symbol $status ]($style)"
+
+[jobs]
+disabled = false
+symbol = "✦"
+style = "fg:violet bg:bg1 bold"
+format = "[ $symbol$number ]($style)"
+
+[memory_usage]
+disabled = false
+threshold = 0
+symbol = "󰍛 "
+style = "fg:cyan bg:bg2"
+format = "[ $symbol$ram_pct ]($style)"
+
+[battery]
+disabled = false
+full_symbol = "󰁹 "
+charging_symbol = "󰂄 "
+discharging_symbol = "󰂃 "
+unknown_symbol = "󰂑 "
+empty_symbol = "󰂎 "
+paused_symbol = "󱞜 "
+format = "[ $symbol$percentage ]($style)"
+
+[[battery.display]]
+threshold = 20
+style = "fg:red bg:bg2 bold"
+
+[[battery.display]]
+threshold = 50
+style = "fg:amber bg:bg2 bold"
+
+[[battery.display]]
+threshold = 100
+style = "fg:green bg:bg2"
 
 [time]
 disabled = false
 time_format = "%H:%M"
-style = "fg:bg1 bg:cyan"
-format = "[](fg:cyan)[  $time ]($style)[](fg:cyan)"
+style = "fg:fg_dim bg:bg2 bold"
+format = "[  $time ]($style)"
+
+[character]
+success_symbol = '[\$](fg:green bold italic) '
+error_symbol = '[\$](fg:red bold italic) '
+vimcmd_symbol = '[❮](fg:amber bold) '
+vimcmd_replace_one_symbol = '[❮](fg:violet bold) '
+vimcmd_visual_symbol = '[❮](fg:blue_hi bold) '
+
+[custom.tasks]
+command = "$HOME/.local/bin/task-nudge prompt"
+when = "test -x $HOME/.local/bin/task-nudge && test -f $HOME/.task/pending.data"
+shell = ["sh"]
+style = "fg:amber bg:bg1 bold"
+format = "([ $output ]($style))"
+ignore_timeout = true

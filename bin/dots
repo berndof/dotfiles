@@ -1414,6 +1414,7 @@ cmd_theme() {
       fi
       case "$engine" in
         p10k|powerlevel10k)
+          sed -i 's/^_DOTS_PROMPT_ENGINE=.*/_DOTS_PROMPT_ENGINE="p10k"/' "$zshrc"
           sed -i 's/^[[:space:]]*eval "\$(starship init zsh)"/# eval "$(starship init zsh)"/' "$zshrc"
           sed -i 's/^#[[:space:]]*\(\[\[ ! -f ~\/\.p10k\.zsh \]\] || source ~\/\.p10k\.zsh\)/\1/' "$zshrc"
           sed -i 's/^#[[:space:]]*\(zinit ice depth=1; zinit light romkatv\/powerlevel10k\)/\1/' "$zshrc"
@@ -1423,6 +1424,7 @@ cmd_theme() {
           if ! command -v starship >/dev/null 2>&1; then
             log_warn "starship binary not found in PATH! Install it first (curl -sS https://starship.rs/install.sh | sh)."
           fi
+          sed -i 's/^_DOTS_PROMPT_ENGINE=.*/_DOTS_PROMPT_ENGINE="starship"/' "$zshrc"
           sed -i 's/^\(zinit ice depth=1; zinit light romkatv\/powerlevel10k\)/# \1/' "$zshrc"
           sed -i 's/^\(\[\[ ! -f ~\/\.p10k\.zsh \]\] || source ~\/\.p10k\.zsh\)/# \1/' "$zshrc"
           if grep -qE 'eval "\$\(starship init zsh\)"' "$zshrc"; then
@@ -1430,7 +1432,7 @@ cmd_theme() {
           else
             printf '\n# Starship Prompt\neval "$(starship init zsh)"\n' >> "$zshrc"
           fi
-          log_ok "Switched active Zsh prompt to Starship (Tactical theme). Run 'source ~/.zshrc' to reload."
+          log_ok "Switched active Zsh prompt to Starship. Run 'source ~/.zshrc' to reload."
           ;;
         *)
           log_err "Usage: dots theme prompt <p10k|starship>"
